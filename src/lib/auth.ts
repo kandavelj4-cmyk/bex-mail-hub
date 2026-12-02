@@ -28,11 +28,18 @@ function toAdminUser(user: User): AdminUser {
   };
 }
 
-export function setAuthCookies(response: NextResponse, session: Session) {
-  const isProd = process.env.NODE_ENV === "production";
+export function setAuthCookies(
+  response: NextResponse,
+  session: Session,
+  isHttps?: boolean
+) {
+  const secure =
+    typeof isHttps === "boolean"
+      ? isHttps
+      : process.env.NODE_ENV === "production";
   response.cookies.set(ACCESS_COOKIE, session.access_token, {
     httpOnly: true,
-    secure: isProd,
+    secure,
     sameSite: "lax",
     path: "/",
     maxAge: session.expires_in || COOKIE_MAX_AGE_ACCESS,
@@ -40,7 +47,7 @@ export function setAuthCookies(response: NextResponse, session: Session) {
   if (session.refresh_token) {
     response.cookies.set(REFRESH_COOKIE, session.refresh_token, {
       httpOnly: true,
-      secure: isProd,
+      secure,
       sameSite: "lax",
       path: "/",
       maxAge: COOKIE_MAX_AGE_REFRESH,

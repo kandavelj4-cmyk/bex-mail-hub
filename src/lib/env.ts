@@ -1,14 +1,19 @@
+function cleanEnvValue(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().replace(/^["']|["']$/g, "");
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function getRequiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value || !value.trim()) {
+  const value = cleanEnvValue(process.env[name]);
+  if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }
-  return value.trim();
+  return value;
 }
 
 export function getOptionalEnv(name: string): string | undefined {
-  const value = process.env[name];
-  return value && value.trim() ? value.trim() : undefined;
+  return cleanEnvValue(process.env[name]);
 }
 
 export function getAppUrl(requestOrigin?: string): string {
@@ -44,7 +49,17 @@ export function getGoogleConfig(requestOrigin?: string) {
 }
 
 export function getSupabaseConfig() {
-  const url = getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const rawUrl = getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const dashboardMatch = rawUrl.match(
+    /^https?:\/\/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i
+  );
+  if (dashboardMatch) {
+    throw new Error(
+      `Invalid NEXT_PUBLIC_SUPABASE_URL: got Supabase dashboard link instead of API URL (use https://${dashboardMatch[1]}.supabase.co)`
+    );
+  }
+
+  const url = rawUrl.replace(/\/+$/, "");
   const serviceKey =
     getOptionalEnv("SUPABASE_SERVICE_ROLE_KEY") ??
     getOptionalEnv("SUPABASE_SERVICE_KEY") ??

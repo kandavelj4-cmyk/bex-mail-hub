@@ -27,7 +27,16 @@ export function LoginForm() {
         body: JSON.stringify({ email: email.trim(), password }),
       });
 
-      const data = (await res.json()) as { error?: string };
+      const rawText = await res.text();
+      let data: { error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as { error?: string };
+        } catch {
+          data = { error: `Unexpected server response (${res.status}).` };
+        }
+      }
+
       if (!res.ok) {
         setError(data.error || "Invalid email or password.");
         setLoading(false);
